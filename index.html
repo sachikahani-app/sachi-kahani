@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sachi Kahani</title>
+<meta name="claude:search" content="A Hinglish community page where people share true stories without showing their name and ask others for solutions. Readers reply with suggestions. A simple story board or advice forum.">
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--ink:#22201c;--mut:#6d675e;--acc:#0f6b5c;--line:#e3ddd3}
+@media (prefers-color-scheme:dark){:root{--bg:#171614;--card:#222120;--ink:#eeebe5;--mut:#a49e94;--acc:#4fc0aa;--line:#37342f}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding:20px 14px 60px}
+h1{margin:0;color:var(--acc)}p{margin:6px 0}.m{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
+input,textarea,select{box-sizing:border-box;width:100%;margin:5px 0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+button{background:var(--acc);color:var(--card);border:0;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
+button:disabled{opacity:.5}button.x{background:none;color:var(--mut);padding:4px 0;font-size:13px}
+.t{white-space:pre-wrap;overflow-wrap:anywhere}.r{border-left:3px solid var(--acc);padding-left:10px;margin:10px 0}
+
+html{scroll-behavior:smooth}
+nav{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:12px 16px;gap:8px}
+nav b{color:var(--acc);font-size:18px;white-space:nowrap}nav a{color:var(--ink);text-decoration:none;margin-left:14px;font-size:14px}
+.hero{background:linear-gradient(135deg,#0f6b5c,#1d3f5e);color:#fff;text-align:center;padding:56px 20px}
+.hero h1{color:#fff;font-size:34px;line-height:1.2;margin:0 0 12px}
+.cta{display:inline-block;background:#ffd27a;color:#22201c;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:30px;margin-top:14px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:14px 0 30px}
+.steps div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center}
+.steps i{display:block;font-style:normal;font-size:30px}
+h2{text-align:center;margin:30px 0 8px;scroll-margin-top:70px}
+footer{background:var(--card);border-top:1px solid var(--line);text-align:center;padding:24px 16px}
+</style>
+</head>
+<body>
+<nav><b>📖 Sachi Kahani</b><span><a href="#likhein">Likhein</a><a href="#kahaniyan">Kahaniyan</a></span></nav>
+<header class="hero"><h1>Dil ki baat kahiye,<br>raasta milkar dhoondhein</h1><p>Apni sachi kahani likhiye, aur doosron se solution paaiye.</p><a class="cta" href="#likhein">Apni kahani likhein</a></header>
+<main>
+<div class="steps"><div><i>✍️</i><b>Likhiye</b><p class="m">Apni kahani, bina naam dikhaye</p></div><div><i>💬</i><b>Suniye</b><p class="m">Doosron ke suggestions</p></div><div><i>🤝</i><b>Madad kijiye</b><p class="m">Kisi aur ko raasta batayein</p></div></div>
+<h2 id="likhein">Apni kahani likhein</h2>
+<p class="m">Aapka naam page par nahi dikhta. Kahani me apna ya kisi aur ka naam, phone number ya pata na likhein. Agar mann bahut bhaari ho ya khud ko nuksaan pahunchane ke khayal aayein, abhi Tele-MANAS 14416 par call karein (India, free, 24x7).</p>
+<form class="card" id="f">
+<input id="title" maxlength="100" placeholder="Title" required>
+<select id="cat"><option>Parivaar</option><option>Rishte</option><option>Padhai</option><option>Naukri / Paisa</option><option>Mann ki baat</option><option>Kuch aur</option></select>
+<textarea id="body" rows="6" maxlength="3000" placeholder="Aapke saath kya hua? Aap kya solution chahte hain?" required></textarea>
+<button id="post" disabled>Kahani post karein</button>
+<p class="m" id="msg" role="status">Load ho raha hai...</p>
+</form>
+<h2 id="kahaniyan">Logon ki kahaniyan</h2>
+<div id="list"></div>
+</main>
+<footer><b>Sachi Kahani</b><p class="m">Izzat se baat karein. Kisi ka mazaak na udaayein.</p></footer>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+<script>
+// YAHAN apna Firebase config chipkayein (Project settings > Your apps > Web)
+const firebaseConfig = {
+  apiKey: "AIzaSyDYDDgRtOeyG72i929TWUQt6auM-vtNzBU",
+  authDomain: "sachi-kahani-233cc.firebaseapp.com",
+  projectId: "sachi-kahani-233cc",
+  appId: "1:1047344513550:web:3b01413ece596e4ea5b25f"
+};
+</script>
+<script>
+const $=i=>document.getElementById(i);
+let db,me,S={},R={},loaded=false;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const items=d=>Array.isArray(d&&d.items)?d.items:[];
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let busy=Promise.resolve();
+function change(col,fn){
+  const job=busy.then(async()=>{
+    const ref=db.doc(col+"/"+me),snap=await ref.get();
+    await ref.set({items:fn(items(snap.exists?snap.data():null).slice())});
+  });
+  busy=job.catch(()=>{});return job;
+}
+const fail=()=>$("msg").textContent="Save nahi hua. Internet check karke dobara koshish karein.";
+const cards={};
+function makeCard(s){
+  const c=el("article","","card"),head=el("div"),reps=el("div"),form=el("form"),inp=el("textarea"),btn=el("button","Solution bhejein");
+  head.append(el("p",s.cat,"m"),el("h3",s.title),el("p",s.body,"t"));
+  if(s.uid===me){const d=el("button","Meri kahani hatayein","x");let sure=false;d.type="button";
+    d.onclick=()=>{if(!sure){sure=true;d.textContent="Pakka? Dobara dabayein";return}change("stories",a=>a.filter(x=>x.id!==s.id)).catch(fail)};head.append(d)}
+  inp.rows=2;inp.maxLength=1000;inp.placeholder="Aapka suggestion...";inp.required=true;
+  const err=el("p","","m");
+  form.append(inp,btn,err);
+  form.onsubmit=async e=>{e.preventDefault();const text=inp.value.trim();if(!text)return;btn.disabled=true;
+    try{await change("replies",a=>[...a,{id:newId(),sid:s.id,text,at:Date.now()}]);inp.value="";err.textContent=""}
+    catch(x){err.textContent="Reply save nahi hua."}
+    btn.disabled=false};
+  c.append(head,reps,form);return {c,reps};
+}
+function render(){
+  if(!loaded)return;
+  const all=Object.entries(S).flatMap(([uid,a])=>a.map(s=>({...s,uid}))).sort((a,b)=>b.at-a.at);
+  const reps=Object.entries(R).flatMap(([uid,a])=>a.map(r=>({...r,uid}))).sort((a,b)=>a.at-b.at);
+  const keep=new Set(all.map(s=>s.uid+s.id));
+  for(const k in cards)if(!keep.has(k)){cards[k].c.remove();delete cards[k]}
+  let prev=null;
+  for(const s of all){
+    const k=s.uid+s.id;
+    if(!cards[k]){cards[k]=makeCard(s);const before=prev?prev.nextSibling:$("list").firstChild;$("list").insertBefore(cards[k].c,before)}
+    prev=cards[k].c;
+    cards[k].reps.replaceChildren(...reps.filter(r=>r.sid===s.id).map(r=>{
+      const d=el("div","","r");d.append(el("p",r.text,"t"));
+      if(r.uid===me){const x=el("button","Hatayein","x");x.onclick=()=>change("replies",a=>a.filter(y=>y.id!==r.id)).catch(fail);d.append(x)}
+      return d}));
+  }
+  if($("msg").dataset.empty!==String(!all.length)){$("msg").dataset.empty=String(!all.length);$("msg").textContent=all.length?"":"Abhi koi kahani nahi hai. Pehli aap likhiye."}
+}
+$("f").onsubmit=async e=>{e.preventDefault();
+  const s={id:newId(),title:$("title").value.trim(),cat:$("cat").value,body:$("body").value.trim(),at:Date.now()};
+  if(!s.title||!s.body)return;$("post").disabled=true;
+  try{await change("stories",a=>[...a,s]);$("f").reset();$("msg").textContent="Kahani post ho gayi."}catch(x){fail()}
+  $("post").disabled=false};
+(async()=>{
+  const off=()=>$("msg").textContent="Kahaniyan load nahi ho payi. Internet check karke page dobara kholein.";
+  const timer=setTimeout(off,10000);
+  try{
+    firebase.initializeApp(firebaseConfig);
+    const cred=await firebase.auth().signInAnonymously();
+    me=cred.user.uid;db=firebase.firestore();
+    let got=0;
+    const watch=(col,set)=>{let first=true;db.collection(col).onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=items(d.data()));set(o);
+      if(first){first=false;got++}
+      if(got===2){clearTimeout(timer);loaded=true;$("post").disabled=false;render()}},off)};
+    watch("stories",o=>S=o);watch("replies",o=>R=o);
+  }catch(x){console.error(x);clearTimeout(timer);off()}
+})();
+</script>
+</body>
+</html>
